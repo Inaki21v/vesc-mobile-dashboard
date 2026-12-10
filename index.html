@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>VESC Cockpit</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="btn-conn" class="pill" type="button"><span class="dot" id="conn-dot"></span><span id="conn-text">Desconectado</span></button>
+    <span class="lock-badge" id="lock-badge" title="Modo limitado">🔒 25</span>
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Ajustes">⚙</button>
+  </header>
+
+  <main>
+    <section id="screen-cockpit" class="screen active" aria-label="Cockpit">
+      <div class="status-row">
+        <div class="dir" id="dir" aria-label="Sentido">N</div>
+        <div class="status" id="status">DESCONECTADO</div>
+      </div>
+
+      <div class="speed-wrap">
+        <div class="speed" id="speed" role="img" aria-label="Velocidad">0</div>
+        <div class="speed-sub">
+          <span>km/h</span>
+          <button id="btn-speed-src" class="pill small" type="button">VESC</button>
+        </div>
+      </div>
+
+      <div class="power" aria-label="Potencia">
+        <div class="power-bar">
+          <div class="power-regen" id="power-regen"></div>
+          <div class="power-drive" id="power-drive"></div>
+          <div class="power-zero"></div>
+        </div>
+        <div class="power-labels"><span>REGEN</span><strong id="power-val">0 W</strong><span>POTENCIA</span></div>
+      </div>
+
+      <div class="card battery">
+        <div class="batt-main">
+          <span class="batt-pct" id="batt-pct">--</span><span class="unit">%</span>
+          <div class="batt-bar"><div id="batt-fill"></div></div>
+        </div>
+        <div class="batt-info">
+          <div><small>VOLTAJE</small><strong id="batt-v">--.-</strong> V</div>
+          <div><small>AUTONOMÍA</small><strong id="batt-range">--</strong> km</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><small>MOSFET</small><strong id="t-fet" class="temp">--</strong><span class="unit">°C</span></div>
+        <div class="card"><small>MOTOR</small><strong id="t-motor" class="temp">--</strong><span class="unit">°C</span></div>
+        <div class="card"><small>I MOTOR</small><strong id="i-motor">--</strong><span class="unit">A</span></div>
+        <div class="card"><small>I BATERÍA</small><strong id="i-batt">--</strong><span class="unit">A</span></div>
+      </div>
+
+      <div class="odo">
+        <div><small>ODO</small><strong id="odo">0.0</strong> km</div>
+        <button id="btn-trip" class="trip" type="button"><small>TRIP (tocar = reset)</small><strong id="trip">0.00</strong> km</button>
+      </div>
+
+      <div id="demo-controls" class="demo" hidden>
+        <button id="demo-brake" type="button" class="hold">FRENO</button>
+        <button id="demo-rev" type="button" aria-pressed="false">R</button>
+        <button id="demo-accel" type="button" class="hold">ACEL</button>
+      </div>
+
+      <div class="quick" id="quick-profiles" aria-label="Perfil rápido"></div>
+    </section>
+
+    <section id="screen-profiles" class="screen" aria-label="Perfiles">
+      <div id="safety" class="safety ok">PARADO (0 km/h) — Seguro escribir MCCONF</div>
+      <div class="toolbar">
+        <button id="btn-new" type="button" class="btn primary">+ Nuevo perfil</button>
+        <button id="btn-read" type="button" class="btn">Leer VESC (ID 14)</button>
+      </div>
+      <div id="profile-list"></div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button type="button" data-screen="cockpit" class="active">Cockpit</button>
+    <button type="button" data-screen="profiles">Perfiles</button>
+  </nav>
+
+  <dialog id="dlg-conn">
+    <form method="dialog">
+      <h2>Conectar</h2>
+      <button type="button" class="btn" id="c-ble">Bluetooth (BLE)</button>
+      <button type="button" class="btn" id="c-serial">USB OTG (Serie)</button>
+      <button type="button" class="btn" id="c-demo">Simulador Demo</button>
+      <button type="button" class="btn danger" id="c-disc">Desconectar</button>
+      <button class="btn">Cerrar</button>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-editor">
+    <form id="form-editor" method="dialog">
+      <h2 id="ed-title">Perfil</h2>
+      <label>Nombre <input name="name" required maxlength="24"></label>
+      <label>Velocidad máx. (km/h) <input name="maxSpeedKmh" type="number" min="5" max="120" step="1" required></label>
+      <label>Corriente batería máx. (A) <input name="maxBatteryCurrent" type="number" min="1" max="200" step="1" required></label>
+      <label>Corriente motor máx. (A) <input name="maxMotorCurrent" type="number" min="1" max="300" step="1" required></label>
+      <fieldset>
+        <legend>Modo sensores FOC</legend>
+        <div class="seg" id="ed-sensors"></div>
+      </fieldset>
+      <div class="fw">
+        <label class="sw"><input type="checkbox" role="switch" name="fwEnabled"> Field Weakening</label>
+        <label>FW Current Max (A) <input name="fwCurrentMax" type="number" min="0" max="100" step="1"></label>
+      </div>
+      <label>Freno regen. motor (A) <input name="regenMotorCurrent" type="number" min="0" max="200" step="1" required></label>
+      <label>Freno regen. batería (A) <input name="regenBatteryCurrent" type="number" min="0" max="100" step="1" required></label>
+      <div class="row">
+        <button value="cancel" class="btn">Cancelar</button>
+        <button value="save" class="btn primary" id="ed-save">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-settings">
+    <form id="form-settings" method="dialog">
+      <h2>Ajustes</h2>
+      <label>Celdas en serie (S) <input name="cells" type="number" min="3" max="24" step="1"></label>
+      <label>Voltaje mínimo pack (V) <input name="minV" type="number" step="0.1"></label>
+      <label>Voltaje máximo pack (V) <input name="maxV" type="number" step="0.1"></label>
+      <label>Capacidad (Wh) <input name="capacityWh" type="number" min="50" step="10"></label>
+      <label>Resistencia pack anti-sag (Ω) <input name="rInt" type="number" min="0" step="0.005"></label>
+      <label>Diámetro rueda (m) <input name="wheelDiameterM" type="number" min="0.1" step="0.001"></label>
+      <label>Polos motor <input name="motorPoles" type="number" min="2" step="2"></label>
+      <label>Relación de reducción <input name="gearRatio" type="number" min="0.1" step="0.01"></label>
+      <div class="row">
+        <button value="cancel" class="btn">Cancelar</button>
+        <button value="save" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
