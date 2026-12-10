@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>VESC Cockpit</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
@@ -20,58 +23,62 @@
 
   <main>
     <section id="screen-cockpit" class="screen active" aria-label="Cockpit">
-      <div class="status-row">
-        <div class="dir" id="dir" aria-label="Sentido">N</div>
-        <div class="status" id="status">DESCONECTADO</div>
-      </div>
+      <div class="cockpit-left">
+        <div class="status-row">
+          <div class="dir" id="dir" aria-label="Sentido">N</div>
+          <div class="status" id="status">DESCONECTADO</div>
+        </div>
 
-      <div class="speed-wrap">
-        <div class="speed" id="speed" role="img" aria-label="Velocidad">0</div>
-        <div class="speed-sub">
-          <span>km/h</span>
-          <button id="btn-speed-src" class="pill small" type="button">VESC</button>
+        <div class="speed-wrap">
+          <div class="speed" id="speed" role="img" aria-label="Velocidad">0</div>
+          <div class="speed-sub">
+            <span>km/h</span>
+            <button id="btn-speed-src" class="pill small" type="button">VESC</button>
+          </div>
+        </div>
+
+        <div class="odo">
+          <div><small>ODO</small><strong id="odo">0.0</strong> km</div>
+          <button id="btn-trip" class="trip" type="button"><small>TRIP (tocar = reset)</small><strong id="trip">0.00</strong> km</button>
         </div>
       </div>
 
-      <div class="power" aria-label="Potencia">
-        <div class="power-bar">
-          <div class="power-regen" id="power-regen"></div>
-          <div class="power-drive" id="power-drive"></div>
-          <div class="power-zero"></div>
+      <div class="cockpit-right">
+        <div class="power" aria-label="Potencia">
+          <div class="power-bar">
+            <div class="power-regen" id="power-regen"></div>
+            <div class="power-drive" id="power-drive"></div>
+            <div class="power-zero"></div>
+          </div>
+          <div class="power-labels"><span>REGEN</span><strong id="power-val">0 W</strong><span>POTENCIA</span></div>
         </div>
-        <div class="power-labels"><span>REGEN</span><strong id="power-val">0 W</strong><span>POTENCIA</span></div>
-      </div>
 
-      <div class="card battery">
-        <div class="batt-main">
-          <span class="batt-pct" id="batt-pct">--</span><span class="unit">%</span>
-          <div class="batt-bar"><div id="batt-fill"></div></div>
+        <div class="card battery">
+          <div class="batt-main">
+            <span class="batt-pct" id="batt-pct">--</span><span class="unit">%</span>
+            <div class="batt-bar"><div id="batt-fill"></div></div>
+          </div>
+          <div class="batt-info">
+            <div><small>VOLTAJE</small><strong id="batt-v">--.-</strong> V</div>
+            <div><small>AUTONOMÍA</small><strong id="batt-range">--</strong> km</div>
+          </div>
         </div>
-        <div class="batt-info">
-          <div><small>VOLTAJE</small><strong id="batt-v">--.-</strong> V</div>
-          <div><small>AUTONOMÍA</small><strong id="batt-range">--</strong> km</div>
+
+        <div class="grid">
+          <div class="card"><small>MOSFET</small><strong id="t-fet" class="temp">--</strong><span class="unit">°C</span></div>
+          <div class="card"><small>MOTOR</small><strong id="t-motor" class="temp">--</strong><span class="unit">°C</span></div>
+          <div class="card"><small>I MOTOR</small><strong id="i-motor">--</strong><span class="unit">A</span></div>
+          <div class="card"><small>I BATERÍA</small><strong id="i-batt">--</strong><span class="unit">A</span></div>
         </div>
-      </div>
 
-      <div class="grid">
-        <div class="card"><small>MOSFET</small><strong id="t-fet" class="temp">--</strong><span class="unit">°C</span></div>
-        <div class="card"><small>MOTOR</small><strong id="t-motor" class="temp">--</strong><span class="unit">°C</span></div>
-        <div class="card"><small>I MOTOR</small><strong id="i-motor">--</strong><span class="unit">A</span></div>
-        <div class="card"><small>I BATERÍA</small><strong id="i-batt">--</strong><span class="unit">A</span></div>
-      </div>
+        <div id="demo-controls" class="demo" hidden>
+          <button id="demo-brake" type="button" class="hold">FRENO</button>
+          <button id="demo-rev" type="button" aria-pressed="false">R</button>
+          <button id="demo-accel" type="button" class="hold">ACEL</button>
+        </div>
 
-      <div class="odo">
-        <div><small>ODO</small><strong id="odo">0.0</strong> km</div>
-        <button id="btn-trip" class="trip" type="button"><small>TRIP (tocar = reset)</small><strong id="trip">0.00</strong> km</button>
+        <div class="quick" id="quick-profiles" aria-label="Perfil rápido"></div>
       </div>
-
-      <div id="demo-controls" class="demo" hidden>
-        <button id="demo-brake" type="button" class="hold">FRENO</button>
-        <button id="demo-rev" type="button" aria-pressed="false">R</button>
-        <button id="demo-accel" type="button" class="hold">ACEL</button>
-      </div>
-
-      <div class="quick" id="quick-profiles" aria-label="Perfil rápido"></div>
     </section>
 
     <section id="screen-profiles" class="screen" aria-label="Perfiles">
