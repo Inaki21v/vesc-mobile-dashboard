@@ -502,7 +502,7 @@ export const DEFAULT_MCCONF_VALUES = {
   foc_motor_flux_linkage: 0.01, foc_observer_gain: 1e6, foc_fw_current_max: 0,
   foc_fw_duty_start: 0.9, foc_fw_ramp_time: 0.2, foc_fw_q_current_factor: 0.02,
   m_fault_stop_time_ms: 500, si_motor_poles: 30, si_gear_ratio: 1, si_wheel_diameter: 0.254,
-  si_battery_type: 0, si_battery_cells: 13, si_battery_ah: 15,
+  si_battery_type: 0, si_battery_cells: 13, si_battery_ah: 26,
 };
 
 export function createDefaultMcconfBuffer(overrides = {}) {

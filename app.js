@@ -20,7 +20,7 @@ const store = {
 };
 
 const settings = {
-  cells: 13, minV: 42.0, maxV: 54.6, capacityWh: 700, rInt: 0.08,
+  cells: 13, minV: 42.0, maxV: 54.6, capacityWh: 1248, rInt: 0.08,
   wheelDiameterM: 0.254, motorPoles: 30, gearRatio: 1,
   ...store.get('vesc_pwa_settings_v1', {}),
 };
@@ -495,6 +495,14 @@ $('btn-read').addEventListener('click', async () => {
 
 // ------------------------------------------------------------------ settings
 const sForm = $('form-settings');
+// Changing the series count refreshes the min/max pack voltage (still editable afterwards)
+sForm.elements.cells.addEventListener('input', () => {
+  const c = Number(sForm.elements.cells.value);
+  if (c >= 3) {
+    sForm.elements.minV.value = (c * 3.23).toFixed(1);
+    sForm.elements.maxV.value = (c * 4.2).toFixed(1);
+  }
+});
 $('btn-settings').addEventListener('click', () => {
   for (const k of Object.keys(settings)) if (sForm.elements[k]) sForm.elements[k].value = settings[k];
   $('dlg-settings').showModal();

@@ -211,7 +211,7 @@ export class VescDemoTransport extends VescTransport {
       speedKmh: 0, soc: 82, wattHours: 0, wattHoursCharged: 0, tach: 0,
       tempFet: 28, tempMotor: 27, motorI: 0, battI: 0, duty: 0, vin: 52, fault: 0,
     };
-    this.capacityWh = 700;
+    this.capacityWh = 1248;
     this._deviceParser = new VescPacketParser((p) => this._deviceHandle(p));
   }
 
