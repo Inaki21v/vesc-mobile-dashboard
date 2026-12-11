@@ -1,6 +1,6 @@
 // Service worker: precache the app shell, cache-first with network fallback (offline use).
 // Bump CACHE when any asset changes so installed copies refresh.
-const CACHE = 'vesc-pwa-v4';
+const CACHE = 'vesc-pwa-v5';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './vesc_protocol.js',
   './vesc_transport.js', './profiles.js', './manifest.json',

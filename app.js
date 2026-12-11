@@ -51,12 +51,12 @@ const activeProfile = () => state.profiles.find((p) => p.id === state.activeId) 
 
 // ------------------------------------------------------------------ utils
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 2600) {
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '--');
 function isStopped() {
@@ -234,7 +234,8 @@ async function connect(Transport) {
   try {
     await tr.connect();
   } catch (e) {
-    toast('No se pudo conectar: ' + e.message);
+    console.error('[vesc] connect error:', e);
+    toast('No se pudo conectar: ' + e.message, 5500);
     return;
   }
   state.transport = tr;

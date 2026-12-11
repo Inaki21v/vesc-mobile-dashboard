@@ -88,9 +88,11 @@ class VescTransport {
 }
 
 // ------------------------------------------------------------------------------------ BLE
-const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const NUS_TX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // phone -> VESC (write)
-const NUS_RX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // VESC -> phone (notify)
+const BLE_SERVICES = [
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART Service (VESC Express / nRF52)
+  '0000ffe0-0000-1000-8000-00805f9b34fb', // HM-10 / JDY / CC2541 BLE UART
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Microchip / ISSC Transparent UART
+];
 
 export class VescBleTransport extends VescTransport {
   constructor() { super(); this.mode = 'ble'; }
@@ -100,28 +102,75 @@ export class VescBleTransport extends VescTransport {
   async connect() {
     if (!VescBleTransport.supported()) throw new Error('Web Bluetooth no disponible en este navegador');
     const device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [NUS_SERVICE] }],
+      acceptAllDevices: true,
+      optionalServices: BLE_SERVICES,
     });
+    const label = device.name || device.id || 'BLE';
     device.addEventListener('gattserverdisconnected', () => this._handleClosed());
-    const server = await device.gatt.connect();
-    const service = await server.getPrimaryService(NUS_SERVICE);
-    this._tx = await service.getCharacteristic(NUS_TX);
-    const rx = await service.getCharacteristic(NUS_RX);
-    await rx.startNotifications();
+
+    let server;
+    try {
+      server = await device.gatt.connect();
+    } catch (e) {
+      throw new Error(`Error GATT al conectar con ${label}: ${e.message}`);
+    }
+
+    let service = null;
+    const errors = [];
+    for (const uuid of BLE_SERVICES) {
+      try {
+        service = await server.getPrimaryService(uuid);
+        this._log(`BLE servicio encontrado (${label}): ${uuid}`);
+        break;
+      } catch (e) {
+        errors.push(`${uuid.slice(0, 8)}: ${e.message}`);
+      }
+    }
+    if (!service) {
+      if (device.gatt.connected) device.gatt.disconnect();
+      throw new Error(`Sin servicio UART BLE en ${label}. Probados: ${errors.join(' | ')}`);
+    }
+
+    let chars;
+    try {
+      chars = await service.getCharacteristics();
+    } catch (e) {
+      if (device.gatt.connected) device.gatt.disconnect();
+      throw new Error(`Error leyendo características de ${service.uuid}: ${e.message}`);
+    }
+
+    const rx = chars.find((c) => c.properties.notify || c.properties.indicate);
+    const tx = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
+    if (!rx || !tx) {
+      const found = chars.map((c) => `${c.uuid.slice(0, 8)}[${Object.keys(c.properties).filter((k) => c.properties[k]).join(',')}]`).join('; ') || 'ninguna';
+      if (device.gatt.connected) device.gatt.disconnect();
+      throw new Error(`Características RX/TX no encontradas en ${service.uuid.slice(0, 8)} (${found})`);
+    }
+
+    try {
+      await rx.startNotifications();
+    } catch (e) {
+      if (device.gatt.connected) device.gatt.disconnect();
+      throw new Error(`Error activando notificaciones RX (${rx.uuid.slice(0, 8)}): ${e.message}`);
+    }
+
     rx.addEventListener('characteristicvaluechanged', (e) => {
       const v = e.target.value;
       this._parser.push(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
     });
+    this._tx = tx;
     this._device = device;
     this.connected = true;
-    this._log('BLE conectado: ' + (device.name || 'VESC'));
+    this._log(`BLE conectado: ${label} (svc ${service.uuid.slice(0, 8)}, TX ${tx.uuid.slice(0, 8)}, RX ${rx.uuid.slice(0, 8)})`);
   }
 
   async _write(bytes) {
-    const noResp = typeof this._tx.writeValueWithoutResponse === 'function';
+    const canNoResp = this._tx.properties.writeWithoutResponse && typeof this._tx.writeValueWithoutResponse === 'function';
+    const canWithResp = typeof this._tx.writeValueWithResponse === 'function';
     for (let i = 0; i < bytes.length; i += 20) {
       const chunk = bytes.slice(i, i + 20);
-      if (noResp) await this._tx.writeValueWithoutResponse(chunk);
+      if (canNoResp) await this._tx.writeValueWithoutResponse(chunk);
+      else if (canWithResp) await this._tx.writeValueWithResponse(chunk);
       else await this._tx.writeValue(chunk);
       if (bytes.length > 40) await sleep(8); // pace large packets (MCCONF ~ 500 bytes)
     }
